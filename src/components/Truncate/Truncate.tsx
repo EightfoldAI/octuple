@@ -6,17 +6,9 @@ import { useTruncate } from '../../hooks/useTruncate';
 import { usePreviousState } from '../../hooks/usePreviousState';
 
 export const Truncate: FC<TruncateProps> = (props: TruncateProps) => {
-  const {
-    text,
-    lineClamp = 1,
-    fractionalWidths = false,
-    id,
-    onTruncateChange,
-    ...rest
-  } = props;
+  const { text, lineClamp = 1, id, onTruncateChange, ...rest } = props;
   const { TruncateText, isTextTruncated } = useTruncate({
     lineClamp,
-    fractionalWidths,
   });
   const prevIsTextTruncated: boolean = usePreviousState(isTextTruncated);
   useEffect(() => {

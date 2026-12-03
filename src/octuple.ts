@@ -286,7 +286,6 @@ import { useTruncate } from './hooks/useTruncate';
 
 import {
   createRootRenderer,
-  hasFractionalOverflow,
   hasHorizontalOverflow,
   hasOverflow,
   hasVerticalOverflow,
@@ -438,7 +437,6 @@ export {
   Gradient,
   GradientContext,
   Grid,
-  hasFractionalOverflow,
   hasHorizontalOverflow,
   hasOverflow,
   hasVerticalOverflow,
