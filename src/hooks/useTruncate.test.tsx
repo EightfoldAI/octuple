@@ -119,4 +119,71 @@ describe('useTruncate', () => {
       container.querySelector('.text-is-truncated')
     ).not.toBeInTheDocument();
   });
+
+  test('absoluteWidths reports 100.74px of text in a 100px element as truncated', async () => {
+    // Rounded widths are 100 vs 101, inside the default 1px allowance.
+    Object.defineProperties(HTMLElement.prototype, {
+      clientWidth: { get: () => 100, configurable: true },
+      scrollWidth: { get: () => 101, configurable: true },
+    });
+    jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ width: 100 } as DOMRect);
+    // jsdom's Range has no layout, so stub the text's absolute width.
+    Range.prototype.getBoundingClientRect = jest.fn(
+      () => ({ width: 100.74 } as DOMRect)
+    );
+    const TestComponent = ({
+      absoluteWidths,
+    }: {
+      absoluteWidths?: boolean;
+    }) => {
+      const { TruncateText } = useTruncate({ lineClamp: 1, absoluteWidths });
+      return <TruncateText data-testid="test-truncate-id">Text</TruncateText>;
+    };
+    const { getByTestId, rerender } = render(<TestComponent />);
+    const isTruncated = (): boolean =>
+      getByTestId('test-truncate-id').classList.contains('text-is-truncated');
+    expect(isTruncated()).toBe(false);
+    rerender(<TestComponent absoluteWidths />);
+    await waitFor(() => expect(isTruncated()).toBe(true));
+    delete (Range.prototype as Partial<Range>).getBoundingClientRect;
+    jest.restoreAllMocks();
+  });
+
+  test('absoluteWidths measures against the content box inside padding', async () => {
+    // 116px border box with 8px padding a side: 100.74px of text in a 100px content box.
+    Object.defineProperties(HTMLElement.prototype, {
+      clientWidth: { get: () => 116, configurable: true },
+      scrollWidth: { get: () => 117, configurable: true },
+    });
+    jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ width: 116 } as DOMRect);
+    Range.prototype.getBoundingClientRect = jest.fn(
+      () => ({ width: 100.74 } as DOMRect)
+    );
+    const TestComponent = () => {
+      const { TruncateText } = useTruncate({
+        lineClamp: 1,
+        absoluteWidths: true,
+      });
+      return (
+        <TruncateText
+          data-testid="test-truncate-id"
+          style={{ paddingLeft: 8, paddingRight: 8 }}
+        >
+          Text
+        </TruncateText>
+      );
+    };
+    const { getByTestId } = render(<TestComponent />);
+    await waitFor(() =>
+      expect(
+        getByTestId('test-truncate-id').classList.contains('text-is-truncated')
+      ).toBe(true)
+    );
+    delete (Range.prototype as Partial<Range>).getBoundingClientRect;
+    jest.restoreAllMocks();
+  });
 });
