@@ -150,4 +150,40 @@ describe('useTruncate', () => {
     delete (Range.prototype as Partial<Range>).getBoundingClientRect;
     jest.restoreAllMocks();
   });
+
+  test('absoluteWidths measures against the content box inside padding', async () => {
+    // 116px border box with 8px padding a side: 100.74px of text in a 100px content box.
+    Object.defineProperties(HTMLElement.prototype, {
+      clientWidth: { get: () => 116, configurable: true },
+      scrollWidth: { get: () => 117, configurable: true },
+    });
+    jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ width: 116 } as DOMRect);
+    Range.prototype.getBoundingClientRect = jest.fn(
+      () => ({ width: 100.74 } as DOMRect)
+    );
+    const TestComponent = () => {
+      const { TruncateText } = useTruncate({
+        lineClamp: 1,
+        absoluteWidths: true,
+      });
+      return (
+        <TruncateText
+          data-testid="test-truncate-id"
+          style={{ paddingLeft: 8, paddingRight: 8 }}
+        >
+          Text
+        </TruncateText>
+      );
+    };
+    const { getByTestId } = render(<TestComponent />);
+    await waitFor(() =>
+      expect(
+        getByTestId('test-truncate-id').classList.contains('text-is-truncated')
+      ).toBe(true)
+    );
+    delete (Range.prototype as Partial<Range>).getBoundingClientRect;
+    jest.restoreAllMocks();
+  });
 });
