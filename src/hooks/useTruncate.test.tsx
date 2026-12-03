@@ -119,4 +119,117 @@ describe('useTruncate', () => {
       container.querySelector('.text-is-truncated')
     ).not.toBeInTheDocument();
   });
+
+  describe('fractionalWidths', () => {
+    const originalGetClientRects: Range['getClientRects'] =
+      Range.prototype.getClientRects;
+
+    const toRect = (
+      left: number,
+      top: number,
+      width: number,
+      height: number
+    ): DOMRect =>
+      ({
+        left,
+        top,
+        width,
+        height,
+        right: left + width,
+        bottom: top + height,
+        x: left,
+        y: top,
+      } as DOMRect);
+
+    /**
+     * Text that is 100.4px wide in a 100px wide element. The whole-pixel sizes
+     * round to 100 and 101, which the 1px allowance treats as not truncated.
+     */
+    const mockSubPixelOverflow = (): void => {
+      Object.defineProperties(HTMLElement.prototype, {
+        clientWidth: { get: () => 100, configurable: true },
+        scrollWidth: { get: () => 101, configurable: true },
+        clientHeight: { get: () => 20, configurable: true },
+        scrollHeight: { get: () => 20, configurable: true },
+      });
+      jest
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockReturnValue(toRect(0, 0, 100, 20));
+      Range.prototype.getClientRects = jest.fn(
+        () => [toRect(0, 2, 100.4, 16)] as unknown as DOMRectList
+      );
+    };
+
+    const TestComponent = ({
+      fractionalWidths,
+    }: {
+      fractionalWidths?: boolean;
+    }) => {
+      const { TruncateText } = useTruncate({ lineClamp: 1, fractionalWidths });
+      return (
+        <TruncateText data-testid="test-truncate-id">
+          Text that is a fraction of a pixel too wide
+        </TruncateText>
+      );
+    };
+
+    afterEach(() => {
+      if (originalGetClientRects) {
+        Range.prototype.getClientRects = originalGetClientRects;
+      } else {
+        delete (Range.prototype as Partial<Range>).getClientRects;
+      }
+      jest.restoreAllMocks();
+    });
+
+    test('reports text truncated by less than a pixel when true', async () => {
+      mockSubPixelOverflow();
+      const { getByTestId } = render(<TestComponent fractionalWidths />);
+      const content = getByTestId('test-truncate-id');
+      await waitFor(() =>
+        expect(content.classList.contains('text-is-truncated')).toBe(true)
+      );
+    });
+
+    test('keeps the 1px allowance by default', async () => {
+      mockSubPixelOverflow();
+      const { getByTestId } = render(<TestComponent />);
+      const content = getByTestId('test-truncate-id');
+      await waitFor(() =>
+        expect(content.classList.contains('all-text-visible')).toBe(true)
+      );
+      expect(content.classList.contains('text-is-truncated')).toBe(false);
+    });
+
+    test('rechecks truncation when the flag changes', async () => {
+      mockSubPixelOverflow();
+      const { getByTestId, rerender } = render(<TestComponent />);
+      await waitFor(() =>
+        expect(
+          getByTestId('test-truncate-id').classList.contains('all-text-visible')
+        ).toBe(true)
+      );
+      rerender(<TestComponent fractionalWidths />);
+      await waitFor(() =>
+        expect(
+          getByTestId('test-truncate-id').classList.contains(
+            'text-is-truncated'
+          )
+        ).toBe(true)
+      );
+    });
+
+    test('falls back to whole-pixel sizes when text geometry is unavailable', async () => {
+      // jsdom's Range has no getClientRects.
+      Object.defineProperties(HTMLElement.prototype, {
+        clientWidth: { get: () => 100, configurable: true },
+        scrollWidth: { get: () => 200, configurable: true },
+      });
+      const { getByTestId } = render(<TestComponent fractionalWidths />);
+      const content = getByTestId('test-truncate-id');
+      await waitFor(() =>
+        expect(content.classList.contains('text-is-truncated')).toBe(true)
+      );
+    });
+  });
 });

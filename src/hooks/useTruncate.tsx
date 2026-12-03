@@ -2,25 +2,46 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { OcBaseProps } from '../components/OcBase';
-import { canUseDom, hasOverflow, mergeClasses } from '../shared/utilities';
+import {
+  canUseDom,
+  hasFractionalOverflow,
+  hasOverflow,
+  mergeClasses,
+} from '../shared/utilities';
 
 export interface TruncateTextProps extends OcBaseProps<HTMLSpanElement> {
   children: React.ReactNode;
+}
+
+export interface UseTruncateOptions {
+  /**
+   * The number of lines to display before truncating.
+   */
+  lineClamp: number;
+  /**
+   * Detect truncation from the exact fractional (sub-pixel) sizes the browser
+   * lays the text out with, instead of whole-pixel sizes with a 1px allowance.
+   * Turn on when text cut off by less than a pixel must still report
+   * `isTextTruncated`, e.g. to enable its Tooltip.
+   * @default false
+   */
+  fractionalWidths?: boolean;
 }
 
 /**
  * A hook to truncate text with ellipsis.
  * Use this to ensure how text will be truncated in a UI element is consistent
  * across implementations and works with Tooltip.
- * @param options lineClamp: number
+ * @param options lineClamp: number, fractionalWidths: boolean
  * @returns [JSX.Element, boolean]
  */
-export const useTruncate = (options?: {
-  lineClamp: number;
-}): {
+export const useTruncate = (
+  options?: UseTruncateOptions
+): {
   TruncateText: ({ children, ...rest }: TruncateTextProps) => JSX.Element;
   isTextTruncated: boolean;
 } => {
+  const fractionalWidths: boolean = !!options?.fractionalWidths;
   const [isTextTruncated, setIsTextTruncated] = useState<boolean>(false);
   const textRef: React.MutableRefObject<HTMLSpanElement> =
     useRef<HTMLSpanElement>(null);
@@ -29,9 +50,12 @@ export const useTruncate = (options?: {
     if (!textRef.current) {
       return;
     }
-    const isTruncated: boolean = hasOverflow(textRef.current as HTMLElement);
+    const element: HTMLElement = textRef.current as HTMLElement;
+    const isTruncated: boolean = fractionalWidths
+      ? hasFractionalOverflow(element)
+      : hasOverflow(element);
     setIsTextTruncated(isTruncated);
-  }, []);
+  }, [fractionalWidths]);
 
   useEffect(() => {
     // Call checkTruncation immediately to check truncation on initial render
