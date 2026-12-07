@@ -168,6 +168,12 @@ export interface TooltipProps
    */
   referenceOnKeydown?: (event: React.KeyboardEvent) => void;
   /**
+   * Aria role of the floating element. Pass 'dialog' for a Popup that
+   * holds interactive content, with aria-labelledby naming it.
+   * @default 'tooltip'
+   */
+  role?: string;
+  /**
    * Callback to control the show/hide behavior of the Tooltip.
    * triggered before the visible change
    * @param show {boolean}

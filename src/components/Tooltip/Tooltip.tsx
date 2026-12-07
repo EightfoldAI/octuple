@@ -82,6 +82,7 @@ export const Tooltip: FC<TooltipProps> = React.memo(
         preventTouchMoveDefault,
         referenceOnClick,
         referenceOnKeydown,
+        role = 'tooltip',
         showTooltip,
         size = TooltipSize.Small,
         tabIndex = 0,
@@ -615,7 +616,7 @@ export const Tooltip: FC<TooltipProps> = React.memo(
                 }
               }}
               ref={floating}
-              role="tooltip"
+              role={role}
               style={tooltipStyles}
               tabIndex={tabIndex}
             >
