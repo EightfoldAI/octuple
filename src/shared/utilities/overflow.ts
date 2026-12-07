@@ -29,20 +29,34 @@ export function hasHorizontalOverflow(element: HTMLElement): boolean {
 export function hasAbsoluteHorizontalOverflow(element: HTMLElement): boolean {
   const contentRange: Range = document.createRange();
   contentRange.selectNodeContents(element);
-  if (typeof contentRange.getBoundingClientRect !== 'function') {
-    // No layout (e.g. jsdom), fall back to the rounded check.
+  const elementWidth: number = element.getBoundingClientRect().width;
+  if (
+    typeof contentRange.getBoundingClientRect !== 'function' ||
+    !elementWidth
+  ) {
+    // No layout (e.g. jsdom, or display: none), fall back to the rounded check.
     return hasHorizontalOverflow(element);
   }
   // The ellipsis is drawn at the content edge, so leave out padding and border.
   const style: CSSStyleDeclaration = window.getComputedStyle(element);
   const toPx = (value: string): number => parseFloat(value) || 0;
-  const contentBoxWidth: number =
-    element.getBoundingClientRect().width -
-    toPx(style.paddingLeft) -
-    toPx(style.paddingRight) -
-    toPx(style.borderLeftWidth) -
+  const insets: number =
+    toPx(style.paddingLeft) +
+    toPx(style.paddingRight) +
+    toPx(style.borderLeftWidth) +
     toPx(style.borderRightWidth);
-  return contentRange.getBoundingClientRect().width - contentBoxWidth > 0.02;
+  // Rects are in rendered pixels, after any transform (e.g. an opening Tooltip's
+  // scale()), but computed insets are not. Take the ratio from the computed width,
+  // as offsetWidth is rounded; a width of 'auto' leaves the scale at 1.
+  const layoutWidth: number =
+    style.boxSizing === 'border-box'
+      ? parseFloat(style.width)
+      : parseFloat(style.width) + insets;
+  const scale: number = layoutWidth > 0 ? elementWidth / layoutWidth : 1;
+  const contentBoxWidth: number = elementWidth - insets * scale;
+  return (
+    contentRange.getBoundingClientRect().width - contentBoxWidth > 0.02 * scale
+  );
 }
 
 /**
