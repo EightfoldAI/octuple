@@ -304,10 +304,23 @@ describe('Popup', () => {
         <div className="test-div">test</div>
       </Popup>
     );
-    fireEvent.click(container.querySelector('.test-div'));
+    const trigger = container.querySelector('.test-div');
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+    fireEvent.click(trigger);
     await waitFor(() =>
       screen.getByRole('dialog', { name: 'Set requirements' })
     );
     expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  test('Popup text trigger announces a dialog popup', () => {
+    const { container } = render(
+      <Popup content={<div>Popup</div>} role="dialog">
+        8
+      </Popup>
+    );
+    const trigger =
+      container.querySelector('.reference-wrapper').firstElementChild;
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
   });
 });

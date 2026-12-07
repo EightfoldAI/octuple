@@ -505,7 +505,7 @@ export const Tooltip: FC<TooltipProps> = React.memo(
             ...(!shouldSuppressAria && {
               'aria-controls': tooltipId?.current,
               'aria-expanded': mergedVisible,
-              'aria-haspopup': true,
+              'aria-haspopup': role === 'dialog' ? 'dialog' : true,
             }),
             ...(trigger !== 'hover' &&
               !shouldSuppressAria && { role: 'button' }),
@@ -527,7 +527,7 @@ export const Tooltip: FC<TooltipProps> = React.memo(
             {...(!shouldSuppressAria && {
               'aria-controls': tooltipId?.current,
               'aria-expanded': mergedVisible,
-              'aria-haspopup': true,
+              'aria-haspopup': role === 'dialog' ? 'dialog' : true,
             })}
             className={!!triggerAbove ? styles.triggerAbove : ''}
             id={tooltipReferenceId?.current}
