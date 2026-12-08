@@ -282,4 +282,45 @@ describe('Popup', () => {
     expect(trigger.getAttribute('aria-expanded')).toBeNull();
     expect(trigger.getAttribute('aria-controls')).toBeNull();
   });
+
+  test('Popup floating element has the tooltip role by default', async () => {
+    const { container } = render(
+      <Popup content={<div data-testid="popup-role-1">Popup</div>}>
+        <div className="test-div">test</div>
+      </Popup>
+    );
+    fireEvent.click(container.querySelector('.test-div'));
+    await waitFor(() => screen.getByTestId('popup-role-1'));
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+  });
+
+  test('Popup floating element takes a custom role', async () => {
+    const { container } = render(
+      <Popup
+        aria-labelledby="popup-heading"
+        content={<h3 id="popup-heading">Set requirements</h3>}
+        role="dialog"
+      >
+        <div className="test-div">test</div>
+      </Popup>
+    );
+    const trigger = container.querySelector('.test-div');
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+    fireEvent.click(trigger);
+    await waitFor(() =>
+      screen.getByRole('dialog', { name: 'Set requirements' })
+    );
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  test('Popup text trigger announces a dialog popup', () => {
+    const { container } = render(
+      <Popup content={<div>Popup</div>} role="dialog">
+        8
+      </Popup>
+    );
+    const trigger =
+      container.querySelector('.reference-wrapper').firstElementChild;
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+  });
 });
