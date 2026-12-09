@@ -2,17 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
-### [2.59.8](https://github.com/EightfoldAI/octuple/compare/v2.59.7...v2.59.8) (2026-12-01)
-
+### [2.59.9](https://github.com/EightfoldAI/octuple/compare/v2.59.8...v2.59.9) (2026-12-09)
 
 ### Features
 
-* **Select, Dropdown:** multi-select a11y, count pill on narrow selects, dropdown portalRoot ([#1184](https://github.com/EightfoldAI/octuple/issues/1184)) ([0a10644](https://github.com/EightfoldAI/octuple/commits/0a1064486674dbfcd7547783d9887a57da901b05))
-
+- **useTruncate:** add absoluteWidths flag to detect sub-pixel truncation ([#1192](https://github.com/EightfoldAI/octuple/issues/1192)) ([004c3f7](https://github.com/EightfoldAI/octuple/commits/004c3f77c70017d301a1e3973d96667db85dc688))
 
 ### Bug Fixes
 
-* **Dropdown:** remove default listbox role from overlay wrapper ([#1188](https://github.com/EightfoldAI/octuple/issues/1188)) ([c9b1b23](https://github.com/EightfoldAI/octuple/commits/c9b1b2354e13ddeefdbd7bc7a63d0dab4925372b))
+- **Tooltip:** let a role prop override the floating element's tooltip role ([#1193](https://github.com/EightfoldAI/octuple/issues/1193)) ([e48f9c4](https://github.com/EightfoldAI/octuple/commits/e48f9c4534d7d72928d8ff46365008b73e926c87))
+
+### [2.59.8](https://github.com/EightfoldAI/octuple/compare/v2.59.7...v2.59.8) (2026-12-01)
+
+### Features
+
+- **Select, Dropdown:** multi-select a11y, count pill on narrow selects, dropdown portalRoot ([#1184](https://github.com/EightfoldAI/octuple/issues/1184)) ([0a10644](https://github.com/EightfoldAI/octuple/commits/0a1064486674dbfcd7547783d9887a57da901b05))
+
+### Bug Fixes
+
+- **Dropdown:** remove default listbox role from overlay wrapper ([#1188](https://github.com/EightfoldAI/octuple/issues/1188)) ([c9b1b23](https://github.com/EightfoldAI/octuple/commits/c9b1b2354e13ddeefdbd7bc7a63d0dab4925372b))
 
 ### [2.59.7](https://github.com/EightfoldAI/octuple/compare/v2.59.6...v2.59.7) (2026-11-18)
 
