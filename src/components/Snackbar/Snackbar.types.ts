@@ -62,7 +62,23 @@ export interface SnackbarProps extends Omit<InfoBarsProps, 'onClick'> {
    * @default 'en_US'
    */
   locale?: SnackbarLocale;
+  /**
+   * Skip the page-wide `window.__OCTUPLE_SNACK_CONFIG__` duration for this snack.
+   * @default false
+   */
+  ignoreGlobalDuration?: boolean;
 }
+
+/**
+ * Page-wide snack settings, read from `window.__OCTUPLE_SNACK_CONFIG__` when a snack is served.
+ */
+export type SnackGlobalConfig = {
+  /**
+   * Minimum duration in ms per snack type; shorter durations are raised to it.
+   * `0` keeps that type on screen with a close button until dismissed.
+   */
+  durations?: Partial<Record<SnackbarType, number>>;
+};
 
 export interface SnackbarContainerProps {
   /**

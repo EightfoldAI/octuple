@@ -4,6 +4,7 @@ import {
   ISnack,
   SnackbarPosition,
   SnackbarProps,
+  SnackGlobalConfig,
   VoidFunction,
 } from './Snackbar.types';
 import { canUseDocElement, generateId } from '../../shared/utilities';
@@ -13,6 +14,23 @@ let elementToFocus: HTMLElement | null = null;
 let activeSnacksCount: number = 0;
 
 const DEFAULT_POSITION: SnackbarPosition = 'top-center';
+const DEFAULT_DURATION: number = 3000;
+
+export const SNACK_GLOBAL_CONFIG_KEY: string = '__OCTUPLE_SNACK_CONFIG__';
+
+const getGlobalDuration = (
+  type: SnackbarProps['type'],
+  ignore?: boolean
+): number | undefined => {
+  if (ignore) {
+    return undefined;
+  }
+  const config: SnackGlobalConfig | undefined = (globalThis as any)[
+    SNACK_GLOBAL_CONFIG_KEY
+  ];
+  const duration = config?.durations?.[type ?? InfoBarType.neutral];
+  return typeof duration === 'number' && duration >= 0 ? duration : undefined;
+};
 
 export const SNACK_EVENTS: Record<string, string> = {
   SERVE: 'serveSnack',
@@ -20,13 +38,22 @@ export const SNACK_EVENTS: Record<string, string> = {
 };
 
 export const serve = (props: SnackbarProps): VoidFunction => {
+  const { ignoreGlobalDuration, ...snackProps } = props;
   const id = props.id ?? generateId();
+  const globalDuration = getGlobalDuration(props.type, ignoreGlobalDuration);
+  const persistent = globalDuration === 0;
+  const closable = props.closable || persistent;
+  const duration = Math.max(
+    props.duration || DEFAULT_DURATION,
+    globalDuration ?? 0
+  );
   const serveSnackEvent = new CustomEvent<SnackbarProps>(SNACK_EVENTS.SERVE, {
     bubbles: true,
     cancelable: true,
     detail: {
       position: DEFAULT_POSITION,
-      ...props,
+      ...snackProps,
+      closable,
       id,
     },
   });
@@ -45,10 +72,10 @@ export const serve = (props: SnackbarProps): VoidFunction => {
 
   activeSnacksCount++;
 
-  if (!props.closable || props.actionButtonProps) {
+  if (!persistent && (!closable || props.actionButtonProps)) {
     setTimeout(() => {
       eat(id);
-    }, props.duration || 3000);
+    }, duration);
   }
   const closeSnack = () => eat(id);
   return closeSnack;
