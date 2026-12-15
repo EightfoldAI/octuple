@@ -22,6 +22,7 @@ export const SnackbarContainer: FC<SnackbarContainerProps> = ({
 }) => {
   const [snacks, setSnacks] = useState<SnackbarProps[]>([]);
   const closeButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const tabGrabbedIds = useRef<Set<string>>(new Set());
 
   const [snackbarLocale] = useLocaleReceiver('Snackbar');
   let mergedLocale: SnackbarLocale;
@@ -41,8 +42,10 @@ export const SnackbarContainer: FC<SnackbarContainerProps> = ({
     setSnacks((s) => [...s, e.detail]);
   };
 
-  const removeSnack = (e: CustomEvent<string>): void =>
+  const removeSnack = (e: CustomEvent<string>): void => {
+    tabGrabbedIds.current.delete(e.detail);
     setSnacks((s) => s.filter((snack) => snack.id !== e.detail));
+  };
 
   useEffect(() => {
     if (canUseDocElement()) {
@@ -66,13 +69,17 @@ export const SnackbarContainer: FC<SnackbarContainerProps> = ({
         return;
       }
 
-      // Handle tab interception
+      // Take Tab once per snack so keyboard users are never held on it.
       if (e.key === 'Tab') {
+        const nextSnack = closableSnacks.find(
+          (snack) => !tabGrabbedIds.current.has(snack.id!)
+        );
+        if (!nextSnack) {
+          return;
+        }
         e.preventDefault();
-        // Move focus to the first closable snackbar's close button
-        const firstSnack = closableSnacks[0];
-        const firstButton = closeButtonRefs.current.get(firstSnack.id!);
-        firstButton?.focus();
+        tabGrabbedIds.current.add(nextSnack.id!);
+        closeButtonRefs.current.get(nextSnack.id!)?.focus();
         return;
       }
 

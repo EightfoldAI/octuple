@@ -274,6 +274,41 @@ describe('Snackbar', () => {
   });
 
   describe('Accessibility improvements', () => {
+    const pressTab = (): boolean => {
+      const event = createEvent.keyDown(document, { key: 'Tab' });
+      fireEvent(document, event);
+      return event.defaultPrevented;
+    };
+
+    test('Tab moves to a closable snack once, then moves on normally', () => {
+      act(() => {
+        snack.serve({ content, closable: true });
+      });
+      const closeButton = wrapper.getByRole('button', {
+        name: /close notification/i,
+      });
+
+      expect(pressTab()).toBe(true);
+      expect(document.activeElement).toBe(closeButton);
+      expect(pressTab()).toBe(false);
+    });
+
+    test('each newly served closable snack gets its own Tab', () => {
+      act(() => {
+        snack.serve({ content: 'first', closable: true });
+      });
+      expect(pressTab()).toBe(true);
+      expect(pressTab()).toBe(false);
+
+      act(() => {
+        snack.serve({ content: 'second', closable: true });
+      });
+      expect(pressTab()).toBe(true);
+      expect(document.activeElement).toBe(
+        wrapper.getAllByRole('button', { name: /close notification/i })[1]
+      );
+    });
+
     test('notification container should not have tabIndex', async () => {
       act(() => {
         snack.serve({
