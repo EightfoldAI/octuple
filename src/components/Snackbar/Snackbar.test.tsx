@@ -1,6 +1,6 @@
 import React from 'react';
 import MatchMediaMock from 'jest-matchmedia-mock';
-import { snack, SnackbarContainer } from './';
+import { snack, SnackbarContainer, SNACK_GLOBAL_CONFIG_KEY } from './';
 import {
   act,
   createEvent,
@@ -205,7 +205,110 @@ describe('Snackbar', () => {
     expect(wrapper.queryByText(content)).toBe(null);
   });
 
+  describe('global duration config', () => {
+    const setDurations = (durations: Record<string, unknown>) => {
+      (window as any)[SNACK_GLOBAL_CONFIG_KEY] = { durations };
+    };
+    const advance = (ms: number) =>
+      act(() => {
+        jest.advanceTimersByTime(ms);
+      });
+
+    afterEach(() => {
+      delete (window as any)[SNACK_GLOBAL_CONFIG_KEY];
+    });
+
+    test('0 keeps the snack with a close button, even with a duration or action', () => {
+      setDurations({ disruptive: 0 });
+      act(() => {
+        snack.serveDisruptive({
+          content,
+          duration: 5000,
+          actionButtonProps: { text: 'Retry' },
+        });
+      });
+      advance(60000);
+      expect(wrapper.queryByText(content)).not.toBe(null);
+      fireEvent.click(wrapper.getByRole('button', { name: /close/i }));
+      expect(wrapper.queryByText(content)).toBe(null);
+    });
+
+    test('a positive value raises shorter durations', () => {
+      setDurations({ warning: 30000 });
+      act(() => {
+        snack.serveWarning({ content });
+      });
+      advance(29999);
+      expect(wrapper.queryByText(content)).not.toBe(null);
+      advance(1);
+      expect(wrapper.queryByText(content)).toBe(null);
+    });
+
+    test('a positive value never shortens a longer duration', () => {
+      setDurations({ warning: 30000 });
+      act(() => {
+        snack.serveWarning({ content, duration: 60000 });
+      });
+      advance(59999);
+      expect(wrapper.queryByText(content)).not.toBe(null);
+      advance(1);
+      expect(wrapper.queryByText(content)).toBe(null);
+    });
+
+    test('unset types, invalid values and ignoreGlobalDuration keep the default', () => {
+      setDurations({ disruptive: 0, warning: -1, neutral: '0' });
+      act(() => {
+        snack.servePositive({ content: 'positive' });
+        snack.serveWarning({ content: 'warning' });
+        snack.serveNeutral({ content: 'neutral' });
+        snack.serveDisruptive({
+          content: 'opted out',
+          ignoreGlobalDuration: true,
+        });
+      });
+      advance(3000);
+      ['positive', 'warning', 'neutral', 'opted out'].forEach((text) =>
+        expect(wrapper.queryByText(text)).toBe(null)
+      );
+    });
+  });
+
   describe('Accessibility improvements', () => {
+    const pressTab = (): boolean => {
+      const event = createEvent.keyDown(document, { key: 'Tab' });
+      fireEvent(document, event);
+      return event.defaultPrevented;
+    };
+
+    test('Tab moves to a closable snack once, then moves on normally', () => {
+      act(() => {
+        snack.serve({ content, closable: true });
+      });
+      const closeButton = wrapper.getByRole('button', {
+        name: /close notification/i,
+      });
+
+      expect(pressTab()).toBe(true);
+      expect(document.activeElement).toBe(closeButton);
+      expect(pressTab()).toBe(false);
+    });
+
+    test('each newly served closable snack gets its own Tab', () => {
+      act(() => {
+        snack.serve({ content: 'first', closable: true });
+      });
+      expect(pressTab()).toBe(true);
+      expect(pressTab()).toBe(false);
+
+      act(() => {
+        snack.serve({ content: 'second', closable: true });
+      });
+      expect(pressTab()).toBe(true);
+      expect(document.activeElement).toBe(
+        wrapper.getAllByRole('button', { name: /close notification/i })[1]
+      );
+    });
+
     test('notification container should not have tabIndex', async () => {
       act(() => {
         snack.serve({
