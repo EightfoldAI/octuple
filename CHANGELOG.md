@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.59.10](https://github.com/EightfoldAI/octuple/compare/v2.59.9...v2.59.10) (2026-12-16)
+
+
+### Features
+
+* **Snackbar:** page-wide minimum duration per snack type ([#1194](https://github.com/EightfoldAI/octuple/issues/1194)) ([578f7fd](https://github.com/EightfoldAI/octuple/commits/578f7fd3e01277384a48be020b358286615eaba0))
+
 ### [2.59.9](https://github.com/EightfoldAI/octuple/compare/v2.59.8...v2.59.9) (2026-12-09)
 
 ### Features
